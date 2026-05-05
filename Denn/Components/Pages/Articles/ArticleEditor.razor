@@ -1,0 +1,81 @@
+@using Denn.Models
+@using Microsoft.AspNetCore.Components.Forms
+@inject Denn.Services.MarkdownService MarkdownService
+
+<EditForm Model="Model" OnValidSubmit="OnValidSubmit" class="editor-shell">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="editor-card editor-title-card">
+        <div class="editor-title-row">
+            <div>
+                <label class="form-label" for="emoji">絵文字</label>
+                <InputText id="emoji" class="form-control emoji-input" @bind-Value="Model.Emoji" placeholder="📝" />
+            </div>
+            <div>
+                <label class="form-label" for="title">タイトル</label>
+                <InputText id="title" class="form-control title-input" @bind-Value="Model.Title" placeholder="タイトル" />
+            </div>
+        </div>
+
+        <div class="editor-meta-grid">
+            <div>
+                <label class="form-label" for="status">ステータス</label>
+                <InputSelect id="status" class="form-select" @bind-Value="Model.Status">
+                    <option value="@ArticleStatus.Draft">下書き</option>
+                    <option value="@ArticleStatus.Published">公開</option>
+                    <option value="@ArticleStatus.Archived">アーカイブ</option>
+                </InputSelect>
+            </div>
+
+            <div>
+                <label class="form-label" for="tags">タグ</label>
+                <InputText id="tags" class="form-control" @bind-Value="Model.TagsText" placeholder="blazor, ef-core, sql-server" />
+                <div class="form-text">カンマまたはスペース区切りで入力できます。</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="editor-grid">
+        <div class="editor-card editor-pane">
+            <div class="editor-pane-header">
+                <label class="form-label" for="body">Markdown</label>
+            </div>
+            <textarea id="body"
+                      class="form-control markdown-editor"
+                      value="@Model.BodyMarkdown"
+                      @oninput="OnBodyInput"></textarea>
+        </div>
+        <div class="editor-card editor-pane">
+            <div class="editor-pane-header">
+                <label class="form-label">プレビュー</label>
+            </div>
+            <div class="markdown-body markdown-preview">
+                @((MarkupString)MarkdownService.ToHtml(Model.BodyMarkdown))
+            </div>
+        </div>
+    </div>
+
+    <div class="editor-actions">
+        <button type="submit" class="btn btn-primary">保存</button>
+        <a class="btn btn-outline-secondary" href="@CancelUrl">キャンセル</a>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public EditArticleModel Model { get; set; } = new();
+
+    [Parameter]
+    [EditorRequired]
+    public EventCallback OnValidSubmit { get; set; }
+
+    [Parameter]
+    public string CancelUrl { get; set; } = "/";
+
+    private void OnBodyInput(ChangeEventArgs args)
+    {
+        Model.BodyMarkdown = args.Value?.ToString() ?? string.Empty;
+    }
+}

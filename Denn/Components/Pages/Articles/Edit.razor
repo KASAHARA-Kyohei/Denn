@@ -1,0 +1,136 @@
+@page "/articles/{Id:int}/edit"
+@rendermode InteractiveServer
+@using Denn.Data
+@using Denn.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject Denn.Services.SlugService SlugService
+@inject NavigationManager Navigation
+
+<PageTitle>記事編集</PageTitle>
+
+<h1>記事編集</h1>
+
+@if (Model is null)
+{
+    <p>読み込み中...</p>
+}
+else
+{
+    <ArticleEditor Model="Model" OnValidSubmit="SaveAsync" CancelUrl="@($"/articles/{Id}")" />
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EditArticleModel? Model { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+
+        var article = await dbContext.Articles
+            .AsNoTracking()
+            .Include(article => article.ArticleTags)
+            .ThenInclude(articleTag => articleTag.Tag)
+            .FirstOrDefaultAsync(article => article.Id == Id);
+
+        if (article is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        Model = new EditArticleModel
+        {
+            Title = article.Title,
+            Emoji = article.Emoji,
+            BodyMarkdown = article.BodyMarkdown,
+            Status = article.Status,
+            TagsText = string.Join(", ", article.ArticleTags.OrderBy(articleTag => articleTag.Tag.Name).Select(articleTag => articleTag.Tag.Name))
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Model is null)
+        {
+            return;
+        }
+
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+        var article = await dbContext.Articles
+            .Include(article => article.ArticleTags)
+            .FirstOrDefaultAsync(article => article.Id == Id);
+
+        if (article is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var previousStatus = article.Status;
+        article.Title = Model.Title.Trim();
+        article.Emoji = NormalizeEmoji(Model.Emoji);
+        article.BodyMarkdown = Model.BodyMarkdown.Trim();
+        article.Status = Model.Status;
+        article.UpdatedAt = DateTime.UtcNow;
+        article.Slug = await SlugService.CreateUniqueSlugAsync(dbContext, article.Title, article.Id);
+
+        if (previousStatus != ArticleStatus.Published && article.Status == ArticleStatus.Published)
+        {
+            article.PublishedAt = article.UpdatedAt;
+        }
+        else if (article.Status != ArticleStatus.Published)
+        {
+            article.PublishedAt = null;
+        }
+
+        await ApplyTagsAsync(dbContext, article, Model.TagsText);
+        await dbContext.SaveChangesAsync();
+
+        Navigation.NavigateTo($"/articles/{article.Id}");
+    }
+
+    private static string NormalizeEmoji(string emoji)
+    {
+        var value = emoji.Trim();
+        return string.IsNullOrWhiteSpace(value) ? "📝" : value;
+    }
+
+    private static async Task ApplyTagsAsync(AppDbContext dbContext, Article article, string tagsText)
+    {
+        var tagNames = ParseTagNames(tagsText);
+        var existingArticleTags = await dbContext.ArticleTags
+            .Include(articleTag => articleTag.Tag)
+            .Where(articleTag => articleTag.ArticleId == article.Id)
+            .ToListAsync();
+
+        foreach (var articleTag in existingArticleTags.Where(articleTag => !tagNames.Contains(articleTag.Tag.Name, StringComparer.OrdinalIgnoreCase)))
+        {
+            dbContext.ArticleTags.Remove(articleTag);
+        }
+
+        var existingNames = existingArticleTags
+            .Select(articleTag => articleTag.Tag.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var tagName in tagNames.Where(tagName => !existingNames.Contains(tagName)))
+        {
+            var tag = await dbContext.Tags.FirstOrDefaultAsync(tag => tag.Name == tagName) ?? new Tag { Name = tagName };
+            article.ArticleTags.Add(new ArticleTag { ArticleId = article.Id, Tag = tag });
+        }
+    }
+
+    private static IReadOnlyList<string> ParseTagNames(string tagsText)
+    {
+        return tagsText
+            .Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(tag => tag.TrimStart('#'))
+            .Where(tag => !string.IsNullOrWhiteSpace(tag))
+            .Select(tag => tag.Length > 50 ? tag[..50] : tag)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+}

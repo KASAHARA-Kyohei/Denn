@@ -1,0 +1,54 @@
+# Build output
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+arm/
+arm64/
+
+# Visual Studio
+.vs/
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# VS Code
+.vscode/
+
+# .NET
+project.lock.json
+project.assets.json
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+
+# ASP.NET / local secrets
+secrets.json
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Logs
+*.log
+dotnet-run.out.log
+dotnet-run.err.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Publish output
+publish/
+wwwroot/lib/

@@ -1,0 +1,169 @@
+@page "/"
+@rendermode InteractiveServer
+@using Denn.Data
+@using Denn.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>記事一覧</PageTitle>
+
+<section class="page-hero">
+    <div>
+        <p class="eyebrow">Knowledge Base</p>
+        <h1>記事一覧</h1>
+        <p class="page-lead">公開中の社内ナレッジを探せます。</p>
+    </div>
+    <a class="btn btn-primary write-button" href="/articles/new">記事を書く</a>
+</section>
+
+<form class="search-panel" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <input class="form-control search-input" @bind="searchText" placeholder="タイトルまたは本文で検索" />
+    <button class="btn btn-primary" type="submit">検索</button>
+    <button class="btn btn-outline-secondary" type="button" @onclick="ClearSearchAsync">クリア</button>
+</form>
+
+@if (articles is null)
+{
+    <p>読み込み中...</p>
+}
+else if (articles.Count == 0)
+{
+    <div class="empty-state">
+        <h2>公開中の記事はまだありません</h2>
+        <p>記事を作成して公開すると、ここに表示されます。</p>
+    </div>
+}
+else
+{
+    <div class="article-list">
+        @foreach (var article in articles)
+        {
+            <article class="article-row">
+                <a class="article-emoji" href="/articles/@article.Id" aria-label="@article.Title">
+                    @GetArticleEmoji(article)
+                </a>
+                <div class="article-row-main">
+                    <div class="article-row-head">
+                        <div>
+                            <h2><a href="/articles/@article.Id">@article.Title</a></h2>
+                            <p class="article-meta">@FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
+                    </div>
+
+                    <p class="article-excerpt">@CreateExcerpt(article.BodyMarkdown)</p>
+
+                    @if (article.ArticleTags.Count > 0)
+                    {
+                        <div class="tag-list">
+                            @foreach (var articleTag in article.ArticleTags.OrderBy(articleTag => articleTag.Tag.Name))
+                            {
+                                <a class="tag" href="/tags/@Uri.EscapeDataString(articleTag.Tag.Name)">@articleTag.Tag.Name</a>
+                            }
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private List<Article>? articles;
+    private string? searchText;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadArticlesAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        await LoadArticlesAsync();
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        searchText = null;
+        await LoadArticlesAsync();
+    }
+
+    private async Task LoadArticlesAsync()
+    {
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+
+        var query = dbContext.Articles
+            .AsNoTracking()
+            .Include(article => article.ArticleTags)
+            .ThenInclude(articleTag => articleTag.Tag)
+            .Where(article => article.Status == ArticleStatus.Published);
+
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            var keyword = searchText.Trim();
+            query = query.Where(article =>
+                EF.Functions.Like(article.Title, $"%{keyword}%") ||
+                EF.Functions.Like(article.BodyMarkdown, $"%{keyword}%"));
+        }
+
+        articles = await query
+            .OrderByDescending(article => article.PublishedAt)
+            .ThenByDescending(article => article.CreatedAt)
+            .ToListAsync();
+    }
+
+    private static string GetArticleEmoji(Article article)
+    {
+        return string.IsNullOrWhiteSpace(article.Emoji) ? "📝" : article.Emoji;
+    }
+
+    private static string FormatRelativeTime(DateTime dateTime)
+    {
+        var elapsed = DateTime.UtcNow - dateTime;
+
+        if (elapsed < TimeSpan.Zero)
+        {
+            elapsed = TimeSpan.Zero;
+        }
+
+        if (elapsed.TotalMinutes < 1)
+        {
+            return "たった今";
+        }
+
+        if (elapsed.TotalHours < 1)
+        {
+            return $"{(int)elapsed.TotalMinutes}分前";
+        }
+
+        if (elapsed.TotalDays < 1)
+        {
+            return $"{(int)elapsed.TotalHours}時間前";
+        }
+
+        if (elapsed.TotalDays < 31)
+        {
+            return $"{(int)elapsed.TotalDays}日前";
+        }
+
+        if (elapsed.TotalDays < 365)
+        {
+            return $"{(int)(elapsed.TotalDays / 30)}か月前";
+        }
+
+        return $"{(int)(elapsed.TotalDays / 365)}年前";
+    }
+
+    private static string CreateExcerpt(string markdown)
+    {
+        var text = markdown
+            .Replace("#", string.Empty)
+            .Replace("*", string.Empty)
+            .Replace("`", string.Empty)
+            .Replace("\r", " ")
+            .Replace("\n", " ")
+            .Trim();
+
+        return text.Length <= 110 ? text : $"{text[..110]}...";
+    }
+}

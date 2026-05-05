@@ -1,0 +1,75 @@
+@page "/articles/new"
+@rendermode InteractiveServer
+@using Denn.Data
+@using Denn.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject Denn.Services.SlugService SlugService
+@inject NavigationManager Navigation
+
+<PageTitle>記事作成</PageTitle>
+
+<h1>記事作成</h1>
+
+<ArticleEditor Model="Model" OnValidSubmit="SaveAsync" />
+
+@code {
+    private EditArticleModel Model { get; } = new()
+    {
+        Emoji = "📝",
+        BodyMarkdown = "# タイトル\n\nここに本文を書いてください。"
+    };
+
+    private async Task SaveAsync()
+    {
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+        var now = DateTime.UtcNow;
+
+        var article = new Article
+        {
+            Title = Model.Title.Trim(),
+            Emoji = NormalizeEmoji(Model.Emoji),
+            BodyMarkdown = Model.BodyMarkdown.Trim(),
+            Status = Model.Status,
+            CreatedAt = now,
+            UpdatedAt = now,
+            PublishedAt = Model.Status == ArticleStatus.Published ? now : null
+        };
+
+        article.Slug = await SlugService.CreateUniqueSlugAsync(dbContext, article.Title);
+        await ApplyTagsAsync(dbContext, article, Model.TagsText);
+
+        dbContext.Articles.Add(article);
+        await dbContext.SaveChangesAsync();
+
+        Navigation.NavigateTo($"/articles/{article.Id}");
+    }
+
+    private static string NormalizeEmoji(string emoji)
+    {
+        var value = emoji.Trim();
+        return string.IsNullOrWhiteSpace(value) ? "📝" : value;
+    }
+
+    private static async Task ApplyTagsAsync(AppDbContext dbContext, Article article, string tagsText)
+    {
+        var tagNames = ParseTagNames(tagsText);
+
+        foreach (var tagName in tagNames)
+        {
+            var tag = await dbContext.Tags.FirstOrDefaultAsync(tag => tag.Name == tagName) ?? new Tag { Name = tagName };
+            article.ArticleTags.Add(new ArticleTag { Article = article, Tag = tag });
+        }
+    }
+
+    private static IReadOnlyList<string> ParseTagNames(string tagsText)
+    {
+        return tagsText
+            .Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(tag => tag.TrimStart('#'))
+            .Where(tag => !string.IsNullOrWhiteSpace(tag))
+            .Select(tag => tag.Length > 50 ? tag[..50] : tag)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+}

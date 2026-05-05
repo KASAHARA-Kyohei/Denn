@@ -1,0 +1,112 @@
+@page "/articles/{Id:int}"
+@rendermode InteractiveServer
+@using Denn.Data
+@using Denn.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject Denn.Services.MarkdownService MarkdownService
+@inject NavigationManager Navigation
+
+<PageTitle>@(article?.Title ?? "記事詳細")</PageTitle>
+
+@if (article is null)
+{
+    <p>読み込み中...</p>
+}
+else
+{
+    <article class="article-detail">
+        <div class="article-detail-header">
+            <div class="article-detail-title">
+                <div class="article-detail-emoji" aria-hidden="true">@GetArticleEmoji(article)</div>
+                <div>
+                    <p class="eyebrow">Article</p>
+                    <h1>@article.Title</h1>
+                    <p class="article-meta">
+                        @GetStatusLabel(article.Status)
+                        @if (article.PublishedAt is not null)
+                        {
+                            <span> / 公開日 @FormatDate(article.PublishedAt.Value)</span>
+                        }
+                    </p>
+                </div>
+            </div>
+            <div class="article-actions">
+                <a class="btn btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
+                <button class="btn btn-outline-danger" @onclick="DeleteAsync">削除</button>
+            </div>
+        </div>
+
+        @if (article.ArticleTags.Count > 0)
+        {
+            <div class="tag-list mb-4">
+                @foreach (var articleTag in article.ArticleTags.OrderBy(articleTag => articleTag.Tag.Name))
+                {
+                    <a class="tag" href="/tags/@Uri.EscapeDataString(articleTag.Tag.Name)">@articleTag.Tag.Name</a>
+                }
+            </div>
+        }
+
+        <div class="markdown-body article-body">
+            @((MarkupString)MarkdownService.ToHtml(article.BodyMarkdown))
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Article? article;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+
+        article = await dbContext.Articles
+            .AsNoTracking()
+            .Include(article => article.ArticleTags)
+            .ThenInclude(articleTag => articleTag.Tag)
+            .FirstOrDefaultAsync(article => article.Id == Id);
+
+        if (article is null)
+        {
+            Navigation.NavigateTo("/");
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+        var target = await dbContext.Articles.FindAsync(Id);
+
+        if (target is not null)
+        {
+            dbContext.Articles.Remove(target);
+            await dbContext.SaveChangesAsync();
+        }
+
+        Navigation.NavigateTo("/");
+    }
+
+    private static string GetArticleEmoji(Article article)
+    {
+        return string.IsNullOrWhiteSpace(article.Emoji) ? "📝" : article.Emoji;
+    }
+
+    private static string FormatDate(DateTime dateTime)
+    {
+        return dateTime.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+    }
+
+    private static string GetStatusLabel(ArticleStatus status)
+    {
+        return status switch
+        {
+            ArticleStatus.Draft => "下書き",
+            ArticleStatus.Published => "公開",
+            ArticleStatus.Archived => "アーカイブ",
+            _ => status.ToString()
+        };
+    }
+}
