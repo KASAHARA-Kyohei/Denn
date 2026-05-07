@@ -563,7 +563,7 @@ a:hover {
   border-radius: 0;
   font-size: 1.65rem;
   font-weight: 800;
-  padding-left: 0;
+  padding-left: 0.35rem;
 }
 
 .editor-meta-grid {
@@ -595,6 +595,11 @@ a:hover {
   height: calc(100vh - 330px);
   padding: 1rem 0.25rem 0;
   resize: vertical;
+}
+
+.markdown-editor::placeholder {
+  color: #9eb1c1;
+  opacity: 1;
 }
 
 .markdown-preview {
