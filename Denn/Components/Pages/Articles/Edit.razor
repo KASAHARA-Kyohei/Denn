@@ -118,7 +118,8 @@ else
 
         foreach (var tagName in tagNames.Where(tagName => !existingNames.Contains(tagName)))
         {
-            var tag = await dbContext.Tags.FirstOrDefaultAsync(tag => tag.Name == tagName) ?? new Tag { Name = tagName };
+            var normalizedTagName = tagName.ToLowerInvariant();
+            var tag = await dbContext.Tags.FirstOrDefaultAsync(tag => tag.Name.ToLower() == normalizedTagName) ?? new Tag { Name = tagName };
             article.ArticleTags.Add(new ArticleTag { ArticleId = article.Id, Tag = tag });
         }
     }

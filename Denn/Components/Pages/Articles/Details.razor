@@ -96,7 +96,7 @@ else
 
     private static string FormatDate(DateTime dateTime)
     {
-        return dateTime.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+        return DateTime.SpecifyKind(dateTime, DateTimeKind.Utc).ToLocalTime().ToString("yyyy/MM/dd HH:mm");
     }
 
     private static string GetStatusLabel(ArticleStatus status)

@@ -1,28 +1,36 @@
 # IntraZenn
 
-IntraZenn is an internal Zenn-like knowledge sharing app built with Blazor Web App, Interactive Server rendering, SQL Server, Entity Framework Core Code First, and Markdig.
+IntraZenn is an internal Zenn-like knowledge sharing app built with Blazor Web App, Interactive Server rendering, SQL Server or PostgreSQL, Entity Framework Core Code First, and Markdig.
 
 ## Requirements
 
 - .NET 8 SDK
-- SQL Server 2022
+- SQL Server 2022 or PostgreSQL
 - Visual Studio 2022 or .NET CLI
 
 In this workspace, `dotnet` may not be on `PATH`. If that happens, use `C:\Program Files\dotnet\dotnet.exe`.
 
-## Connection String
+## Database Switch
 
-Update `YOUR_PASSWORD` in [Denn/appsettings.json](Denn/appsettings.json) to the actual password for the SQL Server login `intrazenn_user`.
+Set `Database:Provider` in [Denn/appsettings.json](Denn/appsettings.json) to `SqlServer` or `Postgres`, then fill the matching connection string in the same file.
 
 ```json
 {
+  "Database": {
+    "Provider": "SqlServer"
+  },
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=IntraZenn;User Id=intrazenn_user;Password=YOUR_PASSWORD;TrustServerCertificate=True;"
+    "SqlServer": "Server=localhost;Database=IntraZenn;User Id=intrazenn_user;Password=YOUR_PASSWORD;TrustServerCertificate=True;",
+    "Postgres": "Host=localhost;Port=5432;Database=IntraZenn;Username=intrazenn_user;Password=YOUR_PASSWORD"
   }
 }
 ```
 
-Create the SQL Server login and permissions for your local environment before running `database update`. Do not create application tables by hand; use EF Core migrations.
+The shared EF Core migrations work with both providers. Switch the provider, point it at the corresponding database, then run `dotnet ef database update`.
+
+## Connection String
+
+Update `YOUR_PASSWORD` in the connection string for the provider you are using. For SQL Server, create the login and permissions for `intrazenn_user`; for PostgreSQL, create the role and database before running `database update`. Do not create application tables by hand; use EF Core migrations.
 
 ## Setup
 

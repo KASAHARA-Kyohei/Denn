@@ -100,10 +100,10 @@ else
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
-            var keyword = searchText.Trim();
+            var keyword = searchText.Trim().ToLowerInvariant();
             query = query.Where(article =>
-                EF.Functions.Like(article.Title, $"%{keyword}%") ||
-                EF.Functions.Like(article.BodyMarkdown, $"%{keyword}%"));
+                article.Title.ToLower().Contains(keyword) ||
+                article.BodyMarkdown.ToLower().Contains(keyword));
         }
 
         articles = await query
@@ -119,7 +119,7 @@ else
 
     private static string FormatRelativeTime(DateTime dateTime)
     {
-        var elapsed = DateTime.UtcNow - dateTime;
+        var elapsed = DateTime.UtcNow - DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
 
         if (elapsed < TimeSpan.Zero)
         {

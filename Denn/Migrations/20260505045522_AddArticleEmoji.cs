@@ -10,13 +10,26 @@ namespace Denn.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "Emoji",
-                table: "Articles",
-                type: "nvarchar(16)",
-                maxLength: 16,
-                nullable: false,
-                defaultValue: "📝");
+            if (migrationBuilder.ActiveProvider == "Npgsql.EntityFrameworkCore.PostgreSQL")
+            {
+                migrationBuilder.AddColumn<string>(
+                    name: "Emoji",
+                    table: "Articles",
+                    type: "character varying(16)",
+                    maxLength: 16,
+                    nullable: false,
+                    defaultValue: "📝");
+            }
+            else
+            {
+                migrationBuilder.AddColumn<string>(
+                    name: "Emoji",
+                    table: "Articles",
+                    type: "nvarchar(16)",
+                    maxLength: 16,
+                    nullable: false,
+                    defaultValue: "📝");
+            }
         }
 
         /// <inheritdoc />

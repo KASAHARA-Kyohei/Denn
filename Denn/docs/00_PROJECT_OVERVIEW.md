@@ -1,18 +1,21 @@
 # IntraZenn Project Overview
 
-## –Ú“I
-ŽÐ“àŒü‚¯‚ÌZenn•—ƒiƒŒƒbƒW‹¤—LƒAƒvƒŠ‚ðì‚éB
+## ï¿½Ú“I
 
-## ‹Zp
+ï¿½Ð“ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Zennï¿½ï¿½ï¿½iï¿½ï¿½ï¿½bï¿½Wï¿½ï¿½ï¿½Lï¿½Aï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
+
+## ï¿½Zï¿½p
+
 - C# / .NET 8
-- Blazor Web AppiInteractive Serverj
-- SQL Server 2022
+- Blazor Web Appï¿½iInteractive Serverï¿½j
+- SQL Server 2022 / PostgreSQL
 - Entity Framework Core
 - Markdig
 
-## •ûj
-- Code First‚ÅDB‚ðŠÇ—‚·‚é
-- Žè“®SQL‚Åƒe[ƒuƒ‹‚ðì‚ç‚È‚¢
-- EF Core Migration‚ÅƒXƒL[ƒ}XV‚·‚é
-- DBƒAƒNƒZƒX‚ÍIDbContextFactory‚ðŽg‚¤
-- ‚Ü‚¸‚Í”FØ‚È‚µAŒã‚ÅWindows”FØ/AD˜AŒg‚ðŒŸ“¢‚·‚é
+## ï¿½ï¿½ï¿½j
+
+- Code Firstï¿½ï¿½DBï¿½ï¿½ï¿½Ç—ï¿½ï¿½ï¿½ï¿½ï¿½
+- ï¿½è“®SQLï¿½Åƒeï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
+- EF Core Migrationï¿½ÅƒXï¿½Lï¿½[ï¿½}ï¿½Xï¿½Vï¿½ï¿½ï¿½ï¿½
+- DBï¿½Aï¿½Nï¿½Zï¿½Xï¿½ï¿½IDbContextFactoryï¿½ï¿½ï¿½gï¿½ï¿½
+- ï¿½Ü‚ï¿½ï¿½Í”Fï¿½Ø‚È‚ï¿½ï¿½Aï¿½ï¿½ï¿½Windowsï¿½Fï¿½ï¿½/ADï¿½Aï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
