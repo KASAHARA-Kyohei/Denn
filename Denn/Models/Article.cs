@@ -18,6 +18,9 @@ public class Article
     [MaxLength(16)]
     public string Emoji { get; set; } = "📝";
 
+    [MaxLength(256)]
+    public string? AuthorAccount { get; set; }
+
     [Required]
     public string BodyMarkdown { get; set; } = string.Empty;
 

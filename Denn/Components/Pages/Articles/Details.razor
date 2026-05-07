@@ -2,9 +2,11 @@
 @rendermode InteractiveServer
 @using Denn.Data
 @using Denn.Models
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject Denn.Services.MarkdownService MarkdownService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
 <PageTitle>@(article?.Title ?? "記事詳細")</PageTitle>
@@ -24,6 +26,7 @@ else
                     <h1>@article.Title</h1>
                     <p class="article-meta">
                         @GetStatusLabel(article.Status)
+                        <span> / 著者 @FormatAuthor(article.AuthorAccount)</span>
                         @if (article.PublishedAt is not null)
                         {
                             <span> / 公開日 @FormatDate(article.PublishedAt.Value)</span>
@@ -31,10 +34,14 @@ else
                     </p>
                 </div>
             </div>
-            <div class="article-actions">
-                <a class="btn btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
-                <button class="btn btn-outline-danger" @onclick="DeleteAsync">削除</button>
-            </div>
+            <AuthorizeView>
+                <Authorized>
+                    <div class="article-actions">
+                        <a class="btn btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
+                        <button class="btn btn-outline-danger" @onclick="DeleteAsync">削除</button>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
         </div>
 
         @if (article.ArticleTags.Count > 0)
@@ -77,6 +84,12 @@ else
 
     private async Task DeleteAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
         await using var dbContext = await DbFactory.CreateDbContextAsync();
         var target = await dbContext.Articles.FindAsync(Id);
 
@@ -108,5 +121,10 @@ else
             ArticleStatus.Archived => "アーカイブ",
             _ => status.ToString()
         };
+    }
+
+    private static string FormatAuthor(string? account)
+    {
+        return string.IsNullOrWhiteSpace(account) ? "不明ユーザー" : account;
     }
 }

@@ -1,10 +1,14 @@
 @page "/articles/{Id:int}/edit"
 @rendermode InteractiveServer
+@attribute [Authorize]
 @using Denn.Data
 @using Denn.Models
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject Denn.Services.SlugService SlugService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
 <PageTitle>記事編集</PageTitle>
@@ -71,8 +75,14 @@ else
         }
 
         var previousStatus = article.Status;
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var currentAccount = authState.User.Identity?.Name;
         article.Title = Model.Title.Trim();
         article.Emoji = NormalizeEmoji(Model.Emoji);
+        if (string.IsNullOrWhiteSpace(article.AuthorAccount) && !string.IsNullOrWhiteSpace(currentAccount))
+        {
+            article.AuthorAccount = currentAccount;
+        }
         article.BodyMarkdown = Model.BodyMarkdown.Trim();
         article.Status = Model.Status;
         article.UpdatedAt = DateTime.UtcNow;

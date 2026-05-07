@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(article => article.Title).HasMaxLength(200).IsRequired();
             entity.Property(article => article.Slug).HasMaxLength(250).IsRequired();
             entity.Property(article => article.Emoji).HasMaxLength(16).IsRequired();
+            entity.Property(article => article.AuthorAccount).HasMaxLength(256);
             entity.Property(article => article.BodyMarkdown).IsRequired();
             entity.Property(article => article.Status).HasConversion<string>().HasMaxLength(20);
             entity.HasIndex(article => article.Slug).IsUnique();

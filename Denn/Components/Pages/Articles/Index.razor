@@ -45,7 +45,7 @@ else
                     <div class="article-row-head">
                         <div>
                             <h2><a href="/articles/@article.Id">@article.Title</a></h2>
-                            <p class="article-meta">@FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
+                            <p class="article-meta">@FormatAuthor(article.AuthorAccount) ・ @FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
                         </div>
                         <a class="btn btn-sm btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
                     </div>
@@ -114,6 +114,11 @@ else
     private static string GetArticleEmoji(Article article)
     {
         return string.IsNullOrWhiteSpace(article.Emoji) ? "📝" : article.Emoji;
+    }
+
+    private static string FormatAuthor(string? account)
+    {
+        return string.IsNullOrWhiteSpace(account) ? "不明ユーザー" : account;
     }
 
     private static string FormatRelativeTime(DateTime dateTime)

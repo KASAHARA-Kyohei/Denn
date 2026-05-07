@@ -53,6 +53,12 @@ $env:PATH = 'C:\Program Files\dotnet;' + $env:PATH
 
 Open `http://localhost:5206` or `https://localhost:7216` after the app starts.
 
+## Windows Integrated Authentication (Intranet)
+
+For AD/Windows integrated authentication in development, start with the `IIS Express` profile in Visual Studio. This project enables Windows authentication in `Denn/Properties/launchSettings.json` for IIS Express.
+
+If you run with `dotnet run` (`http`/`https` profiles), integrated authentication behavior can differ from IIS Express and usually requires extra host configuration.
+
 ## Routes
 
 - `/` article list and title/body search
