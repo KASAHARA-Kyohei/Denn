@@ -79,6 +79,35 @@ namespace Denn.Migrations
                     b.ToTable("Articles");
                 });
 
+            modelBuilder.Entity("Denn.Models.ArticleLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAccount")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("ArticleId", "UserAccount")
+                        .IsUnique();
+
+                    b.ToTable("ArticleLikes");
+                });
+
             modelBuilder.Entity("Denn.Models.ArticleTag", b =>
                 {
                     b.Property<int>("ArticleId")
@@ -115,6 +144,17 @@ namespace Denn.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("Denn.Models.ArticleLike", b =>
+                {
+                    b.HasOne("Denn.Models.Article", "Article")
+                        .WithMany("ArticleLikes")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+                });
+
             modelBuilder.Entity("Denn.Models.ArticleTag", b =>
                 {
                     b.HasOne("Denn.Models.Article", "Article")
@@ -136,6 +176,8 @@ namespace Denn.Migrations
 
             modelBuilder.Entity("Denn.Models.Article", b =>
                 {
+                    b.Navigation("ArticleLikes");
+
                     b.Navigation("ArticleTags");
                 });
 

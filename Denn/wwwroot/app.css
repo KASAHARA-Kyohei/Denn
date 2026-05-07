@@ -301,6 +301,41 @@ a:hover {
   padding-top: 0.5rem;
 }
 
+.article-like-panel {
+  border: 1px solid #e8f0f7;
+  border-radius: 8px;
+  margin: 1rem 0 1.2rem;
+  padding: 1rem;
+}
+
+.article-like-head {
+  align-items: baseline;
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.article-like-head h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.like-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.like-user-list {
+  margin: 0.7rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.like-user-list li {
+  color: #496176;
+  line-height: 1.7;
+}
+
 .markdown-body {
   background: #fff;
   color: #2b4358;

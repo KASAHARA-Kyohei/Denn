@@ -54,6 +54,38 @@ else
             </div>
         }
 
+        <section class="article-like-panel">
+            <div class="article-like-head">
+                <h2>いいね</h2>
+                <span class="like-count">@article.ArticleLikes.Count 件</span>
+            </div>
+
+            <AuthorizeView>
+                <Authorized>
+                    <button class="btn @(HasLikedByCurrentUser() ? "btn-primary" : "btn-outline-secondary")" @onclick="ToggleLikeAsync">
+                        @(HasLikedByCurrentUser() ? "いいねを取り消す" : "いいね")
+                    </button>
+                </Authorized>
+                <NotAuthorized>
+                    <p class="article-meta mb-2">いいねするにはサインインが必要です。</p>
+                </NotAuthorized>
+            </AuthorizeView>
+
+            @if (article.ArticleLikes.Count == 0)
+            {
+                <p class="article-meta mb-0">まだいいねはありません。</p>
+            }
+            else
+            {
+                <ul class="like-user-list">
+                    @foreach (var like in article.ArticleLikes.OrderByDescending(like => like.CreatedAt))
+                    {
+                        <li>@like.UserAccount</li>
+                    }
+                </ul>
+            }
+        </section>
+
         <div class="markdown-body article-body">
             @((MarkupString)MarkdownService.ToHtml(article.BodyMarkdown))
         </div>
@@ -65,16 +97,27 @@ else
     public int Id { get; set; }
 
     private Article? article;
+    private string? currentUserAccount;
+    private bool isAuthenticated;
 
     protected override async Task OnParametersSetAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        isAuthenticated = authState.User.Identity?.IsAuthenticated == true;
+        currentUserAccount = authState.User.Identity?.Name;
+        await LoadArticleAsync();
+    }
+
+    private async Task LoadArticleAsync()
     {
         await using var dbContext = await DbFactory.CreateDbContextAsync();
 
         article = await dbContext.Articles
             .AsNoTracking()
-            .Include(article => article.ArticleTags)
+            .Include(targetArticle => targetArticle.ArticleTags)
             .ThenInclude(articleTag => articleTag.Tag)
-            .FirstOrDefaultAsync(article => article.Id == Id);
+            .Include(targetArticle => targetArticle.ArticleLikes)
+            .FirstOrDefaultAsync(targetArticle => targetArticle.Id == Id);
 
         if (article is null)
         {
@@ -100,6 +143,44 @@ else
         }
 
         Navigation.NavigateTo("/");
+    }
+
+    private bool HasLikedByCurrentUser()
+    {
+        return article is not null
+            && !string.IsNullOrWhiteSpace(currentUserAccount)
+            && article.ArticleLikes.Any(like => string.Equals(like.UserAccount, currentUserAccount, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task ToggleLikeAsync()
+    {
+        if (!isAuthenticated || string.IsNullOrWhiteSpace(currentUserAccount))
+        {
+            return;
+        }
+
+        await using var dbContext = await DbFactory.CreateDbContextAsync();
+        var existingLike = await dbContext.ArticleLikes
+            .FirstOrDefaultAsync(articleLike =>
+                articleLike.ArticleId == Id &&
+                articleLike.UserAccount.ToLower() == currentUserAccount.ToLower());
+
+        if (existingLike is null)
+        {
+            dbContext.ArticleLikes.Add(new ArticleLike
+            {
+                ArticleId = Id,
+                UserAccount = currentUserAccount,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+        else
+        {
+            dbContext.ArticleLikes.Remove(existingLike);
+        }
+
+        await dbContext.SaveChangesAsync();
+        await LoadArticleAsync();
     }
 
     private static string GetArticleEmoji(Article article)

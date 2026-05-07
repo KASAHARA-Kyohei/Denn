@@ -46,6 +46,7 @@ else
                         <div>
                             <h2><a href="/articles/@article.Id">@article.Title</a></h2>
                             <p class="article-meta">@FormatAuthor(article.AuthorAccount) ・ @FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
+                            <p class="article-meta mb-0">❤️ @article.ArticleLikes.Count</p>
                         </div>
                         <a class="btn btn-sm btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
                     </div>
@@ -95,6 +96,7 @@ else
             .AsNoTracking()
             .Include(article => article.ArticleTags)
             .ThenInclude(articleTag => articleTag.Tag)
+            .Include(article => article.ArticleLikes)
             .Where(article => article.Status == ArticleStatus.Published);
 
         if (!string.IsNullOrWhiteSpace(searchText))

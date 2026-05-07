@@ -33,4 +33,6 @@ public class Article
     public DateTime? PublishedAt { get; set; }
 
     public ICollection<ArticleTag> ArticleTags { get; set; } = new List<ArticleTag>();
+
+    public ICollection<ArticleLike> ArticleLikes { get; set; } = new List<ArticleLike>();
 }

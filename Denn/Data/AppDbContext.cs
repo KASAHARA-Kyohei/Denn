@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<ArticleTag> ArticleTags => Set<ArticleTag>();
 
+    public DbSet<ArticleLike> ArticleLikes => Set<ArticleLike>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -43,6 +45,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasOne(articleTag => articleTag.Tag)
                 .WithMany(tag => tag.ArticleTags)
                 .HasForeignKey(articleTag => articleTag.TagId);
+        });
+
+        modelBuilder.Entity<ArticleLike>(entity =>
+        {
+            entity.Property(articleLike => articleLike.UserAccount).HasMaxLength(256).IsRequired();
+            entity.HasIndex(articleLike => new { articleLike.ArticleId, articleLike.UserAccount }).IsUnique();
+            entity.HasIndex(articleLike => articleLike.ArticleId);
+            entity.HasOne(articleLike => articleLike.Article)
+                .WithMany(article => article.ArticleLikes)
+                .HasForeignKey(articleLike => articleLike.ArticleId);
         });
     }
 }
