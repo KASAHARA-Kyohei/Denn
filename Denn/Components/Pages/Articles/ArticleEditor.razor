@@ -8,9 +8,16 @@
 
     <div class="editor-card editor-title-card">
         <div class="editor-title-row">
-            <div>
-                <label class="form-label" for="emoji">絵文字</label>
-                <InputText id="emoji" class="form-control emoji-input" @bind-Value="Model.Emoji" placeholder="📝" />
+            <div class="emoji-picker">
+                <div class="emoji-picker-header">
+                    <label class="form-label">絵文字</label>
+                    <span class="form-text">クリックして一覧を開く</span>
+                </div>
+
+                <button type="button" class="emoji-picker-trigger" @onclick="OpenEmojiPicker" aria-haspopup="dialog" aria-expanded="@IsEmojiPickerOpen">
+                    <span class="emoji-picker-current" aria-hidden="true">@Model.Emoji</span>
+                    <span class="emoji-picker-trigger-text">@GetEmojiLabel(Model.Emoji)</span>
+                </button>
             </div>
             <div>
                 <label class="form-label" for="title">タイトル</label>
@@ -62,6 +69,35 @@
     </div>
 </EditForm>
 
+@if (IsEmojiPickerOpen)
+{
+    <div class="emoji-picker-modal-backdrop" @onclick="CloseEmojiPicker">
+        <div class="emoji-picker-modal" role="dialog" aria-modal="true" aria-label="絵文字を選択" @onclick:stopPropagation>
+            <div class="emoji-picker-modal-header">
+                <div>
+                    <h2 class="emoji-picker-modal-title">絵文字を選択</h2>
+                    <p class="emoji-picker-modal-lead">記事の雰囲気に合う絵文字を選んでください。</p>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="CloseEmojiPicker">閉じる</button>
+            </div>
+
+            <div class="emoji-picker-options" role="group" aria-label="絵文字の候補">
+                @foreach (var option in GetEmojiOptions())
+                {
+                    <button type="button"
+                            class="@GetEmojiButtonClass(option.Value)"
+                            @onclick="() => SelectEmoji(option.Value)"
+                            aria-pressed="@(string.Equals(Model.Emoji, option.Value, StringComparison.Ordinal))"
+                            title="@option.Label">
+                        <span class="emoji-option-emoji">@option.Value</span>
+                        <span class="emoji-option-label">@option.Label</span>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter]
     [EditorRequired]
@@ -74,8 +110,70 @@
     [Parameter]
     public string CancelUrl { get; set; } = "/";
 
+    private bool IsEmojiPickerOpen { get; set; }
+
     private void OnBodyInput(ChangeEventArgs args)
     {
         Model.BodyMarkdown = args.Value?.ToString() ?? string.Empty;
     }
+
+    private void OpenEmojiPicker()
+    {
+        IsEmojiPickerOpen = true;
+    }
+
+    private void CloseEmojiPicker()
+    {
+        IsEmojiPickerOpen = false;
+    }
+
+    private void SelectEmoji(string emoji)
+    {
+        Model.Emoji = emoji;
+        IsEmojiPickerOpen = false;
+    }
+
+    private IEnumerable<EmojiChoice> GetEmojiOptions()
+    {
+        if (!string.IsNullOrWhiteSpace(Model.Emoji) && !EmojiChoices.Any(option => option.Value == Model.Emoji))
+        {
+            yield return new EmojiChoice(Model.Emoji, "現在の絵文字");
+        }
+
+        foreach (var option in EmojiChoices)
+        {
+            yield return option;
+        }
+    }
+
+    private string GetEmojiButtonClass(string emoji)
+    {
+        return string.Equals(emoji, Model.Emoji, StringComparison.Ordinal)
+            ? "emoji-option is-selected"
+            : "emoji-option";
+    }
+
+    private static string GetEmojiLabel(string emoji)
+    {
+        var option = EmojiChoices.FirstOrDefault(choice => choice.Value == emoji);
+        return option is null ? "カスタム絵文字" : option.Label;
+    }
+
+    private static readonly EmojiChoice[] EmojiChoices =
+    [
+        new("📝", "メモ"),
+        new("💡", "アイデア"),
+        new("📚", "学び"),
+        new("🚀", "リリース"),
+        new("🧪", "検証"),
+        new("✅", "完了"),
+        new("📌", "注目"),
+        new("🛠️", "作業"),
+        new("⚙️", "仕組み"),
+        new("🔍", "調査"),
+        new("🎯", "目標"),
+        new("🔥", "重要")
+    ];
+
+    private sealed record EmojiChoice(string Value, string Label);
 }
