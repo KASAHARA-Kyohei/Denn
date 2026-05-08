@@ -51,8 +51,8 @@
             <textarea id="body"
                       class="form-control markdown-editor"
                       placeholder="ここに本文を書いてください"
-                      value="@Model.BodyMarkdown"
-                      @oninput="OnBodyInput"></textarea>
+                      @bind="Model.BodyMarkdown"
+                      @bind:event="oninput"></textarea>
         </div>
         <div class="editor-card editor-pane">
             <div class="editor-pane-header">
@@ -112,11 +112,6 @@
     public string CancelUrl { get; set; } = "/";
 
     private bool IsEmojiPickerOpen { get; set; }
-
-    private void OnBodyInput(ChangeEventArgs args)
-    {
-        Model.BodyMarkdown = args.Value?.ToString() ?? string.Empty;
-    }
 
     private void OpenEmojiPicker()
     {
