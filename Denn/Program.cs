@@ -1,6 +1,7 @@
 using Denn.Components;
 using Denn.Data;
 using Denn.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,9 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
     .AddNegotiate();
 builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IActiveDirectoryUserLookup, ActiveDirectoryUserLookup>();
+builder.Services.AddTransient<IClaimsTransformation, ActiveDirectoryClaimsTransformation>();
 
 var databaseProvider = builder.Configuration["Database:Provider"]?.Trim() ?? "SqlServer";
 var connectionStringName = databaseProvider.ToLowerInvariant() switch
