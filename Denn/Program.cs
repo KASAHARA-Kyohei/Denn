@@ -3,6 +3,7 @@ using Denn.Data;
 using Denn.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,6 +42,11 @@ builder.Services.AddDbContextFactory<AppDbContext>(options =>
 });
 builder.Services.AddSingleton<MarkdownService>();
 builder.Services.AddScoped<SlugService>();
+builder.Services.AddSingleton<IArticleImageStorage, ArticleImageStorage>();
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = ArticleImageStorage.MaxBytes;
+});
 
 var app = builder.Build();
 
@@ -67,6 +73,28 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapPost(
+        "/api/article-images",
+        async (HttpRequest request, IArticleImageStorage storage, CancellationToken cancellationToken) =>
+        {
+            if (!request.HasFormContentType)
+                return Results.BadRequest();
+
+            var form = await request.ReadFormAsync(cancellationToken);
+            var file = form.Files["file"];
+            if (file is null || file.Length == 0)
+                return Results.BadRequest();
+
+            if (file.Length > ArticleImageStorage.MaxBytes)
+                return Results.BadRequest();
+
+            await using var stream = file.OpenReadStream();
+            var url = await storage.SaveUploadedImageAsync(stream, file.ContentType, file.FileName, cancellationToken);
+            return url is null ? Results.BadRequest() : Results.Json(new { url });
+        })
+    .RequireAuthorization()
+    .DisableAntiforgery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

@@ -1,6 +1,12 @@
 @using Denn.Models
+@using Denn.Services
 @using Microsoft.AspNetCore.Components.Forms
-@inject Denn.Services.MarkdownService MarkdownService
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject MarkdownService MarkdownService
+@inject IArticleImageStorage ImageStorage
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <EditForm Model="Model" OnValidSubmit="OnValidSubmit" class="editor-shell">
     <DataAnnotationsValidator />
@@ -45,8 +51,23 @@
 
     <div class="editor-grid">
         <div class="editor-card editor-pane">
-            <div class="editor-pane-header">
+            <div class="editor-pane-header markdown-editor-toolbar">
                 <label class="form-label" for="body">Markdown</label>
+                <div class="markdown-editor-toolbar-actions">
+                    <span id="article-image-file-wrap" class="markdown-editor-file-wrap">
+                        <InputFile OnChange="OnArticleImageSelectedAsync"
+                                   accept="image/jpeg,image/png,image/gif,image/webp"
+                                   class="markdown-editor-input-file" />
+                    </span>
+                    <button type="button"
+                            class="markdown-editor-image-btn"
+                            title="画像を挿入（ファイルを選択）"
+                            aria-label="画像を挿入"
+                            @onclick="OpenImageFilePickerAsync">
+                        <span aria-hidden="true">＋</span>
+                    </button>
+                    <span class="form-text markdown-editor-hint">画像の貼り付け可</span>
+                </div>
             </div>
             <textarea id="body"
                       class="form-control markdown-editor"
@@ -112,6 +133,79 @@
     public string CancelUrl { get; set; } = "/";
 
     private bool IsEmojiPickerOpen { get; set; }
+
+    private IJSObjectReference? _editorJs;
+    private bool _imagePasteRegistered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_imagePasteRegistered)
+            return;
+
+        try
+        {
+            _editorJs ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/articleEditorImages.js");
+            var uploadUrl = Navigation.ToAbsoluteUri("/api/article-images").AbsoluteUri;
+            await _editorJs.InvokeVoidAsync("registerImagePaste", "body", uploadUrl);
+            _imagePasteRegistered = true;
+        }
+        catch (JSException)
+        {
+            /* prerender など JS 未初期化時は次回の描画で再試行 */
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_editorJs is not null)
+        {
+            try
+            {
+                await _editorJs.InvokeVoidAsync("unregisterImagePaste", "body");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+
+            await _editorJs.DisposeAsync();
+        }
+    }
+
+    private async Task OpenImageFilePickerAsync()
+    {
+        try
+        {
+            _editorJs ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/articleEditorImages.js");
+            await _editorJs.InvokeVoidAsync("clickFileInputIn", "article-image-file-wrap");
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task OnArticleImageSelectedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null)
+            return;
+
+        try
+        {
+            await using var stream = file.OpenReadStream(ArticleImageStorage.MaxBytes);
+            var url = await ImageStorage.SaveUploadedImageAsync(stream, file.ContentType, file.Name);
+            if (url is null)
+                return;
+
+            _editorJs ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/articleEditorImages.js");
+            await _editorJs.InvokeVoidAsync("insertMarkdownImage", "body", $"![]({url})");
+        }
+        catch (JSException)
+        {
+        }
+    }
 
     private void OpenEmojiPicker()
     {

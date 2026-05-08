@@ -52,3 +52,7 @@ desktop.ini
 # Publish output
 publish/
 wwwroot/lib/
+
+# User-uploaded article images (keep folder via .gitkeep)
+Denn/wwwroot/uploads/article-images/*
+!Denn/wwwroot/uploads/article-images/.gitkeep

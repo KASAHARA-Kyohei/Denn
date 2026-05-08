@@ -2,8 +2,10 @@
 @rendermode InteractiveServer
 @using Denn.Data
 @using Denn.Models
+@using Denn.Services
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<AppDbContext> DbFactory
+@inject IActiveDirectoryUserLookup UserLookup
 
 <PageTitle>記事一覧</PageTitle>
 
@@ -45,7 +47,7 @@ else
                     <div class="article-row-head">
                         <div>
                             <h2><a href="/articles/@article.Id">@article.Title</a></h2>
-                            <p class="article-meta">@FormatAuthor(article.AuthorAccount) ・ @FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
+                            <p class="article-meta">@GetAuthorLabel(article.AuthorAccount) ・ @FormatRelativeTime(article.PublishedAt ?? article.CreatedAt)に投稿</p>
                             <p class="article-meta mb-0">❤️ @article.ArticleLikes.Count</p>
                         </div>
                         <a class="btn btn-sm btn-outline-secondary" href="/articles/@article.Id/edit">編集</a>
@@ -71,6 +73,7 @@ else
 @code {
     private List<Article>? articles;
     private string? searchText;
+    private readonly Dictionary<string, string> authorDisplayNames = new(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
@@ -111,16 +114,31 @@ else
             .OrderByDescending(article => article.PublishedAt)
             .ThenByDescending(article => article.CreatedAt)
             .ToListAsync();
+
+        authorDisplayNames.Clear();
+        if (articles.Count > 0)
+        {
+            foreach (var account in articles
+                         .Select(article => article.AuthorAccount)
+                         .Where(account => !string.IsNullOrWhiteSpace(account))
+                         .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                authorDisplayNames[account!] = await UserLookup.GetDisplayNameOrAccountAsync(account);
+            }
+        }
+    }
+
+    private string GetAuthorLabel(string? account)
+    {
+        if (string.IsNullOrWhiteSpace(account))
+            return "不明ユーザー";
+
+        return authorDisplayNames.TryGetValue(account, out var label) ? label : account;
     }
 
     private static string GetArticleEmoji(Article article)
     {
         return string.IsNullOrWhiteSpace(article.Emoji) ? "📝" : article.Emoji;
-    }
-
-    private static string FormatAuthor(string? account)
-    {
-        return string.IsNullOrWhiteSpace(account) ? "不明ユーザー" : account;
     }
 
     private static string FormatRelativeTime(DateTime dateTime)

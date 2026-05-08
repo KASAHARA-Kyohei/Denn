@@ -7,4 +7,9 @@ public interface IActiveDirectoryUserLookup
     /// Results are cached in memory for a short period.
     /// </summary>
     Task<AdUserProfile> GetProfileAsync(string? windowsLogonName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns LDAP display name when available; otherwise the account string. Empty account yields "不明ユーザー".
+    /// </summary>
+    Task<string> GetDisplayNameOrAccountAsync(string? account, CancellationToken cancellationToken = default);
 }

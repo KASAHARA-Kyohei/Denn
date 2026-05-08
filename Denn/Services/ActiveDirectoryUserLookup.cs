@@ -45,6 +45,15 @@ public sealed class ActiveDirectoryUserLookup : IActiveDirectoryUserLookup
         return profile;
     }
 
+    public async Task<string> GetDisplayNameOrAccountAsync(string? account, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(account))
+            return "不明ユーザー";
+
+        var profile = await GetProfileAsync(account, cancellationToken).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(profile.DisplayName) ? account : profile.DisplayName;
+    }
+
     private static bool TryGetLdapFilter(string windowsLogonName, out string attribute, out string value)
     {
         var trimmed = windowsLogonName.Trim();

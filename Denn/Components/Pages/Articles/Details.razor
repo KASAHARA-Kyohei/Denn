@@ -2,10 +2,12 @@
 @rendermode InteractiveServer
 @using Denn.Data
 @using Denn.Models
+@using Denn.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<AppDbContext> DbFactory
-@inject Denn.Services.MarkdownService MarkdownService
+@inject MarkdownService MarkdownService
+@inject IActiveDirectoryUserLookup UserLookup
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
@@ -26,7 +28,7 @@ else
                     <h1>@article.Title</h1>
                     <p class="article-meta">
                         @GetStatusLabel(article.Status)
-                        <span> / 著者 @FormatAuthor(article.AuthorAccount)</span>
+                        <span> / 著者 @authorDisplayName</span>
                         @if (article.PublishedAt is not null)
                         {
                             <span> / 公開日 @FormatDate(article.PublishedAt.Value)</span>
@@ -80,7 +82,7 @@ else
                 <ul class="like-user-list">
                     @foreach (var like in article.ArticleLikes.OrderByDescending(like => like.CreatedAt))
                     {
-                        <li>@like.UserAccount</li>
+                        <li>@GetLikeDisplayName(like.UserAccount)</li>
                     }
                 </ul>
             }
@@ -99,6 +101,8 @@ else
     private Article? article;
     private string? currentUserAccount;
     private bool isAuthenticated;
+    private string authorDisplayName = "不明ユーザー";
+    private readonly Dictionary<string, string> likeDisplayNames = new(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -122,8 +126,22 @@ else
         if (article is null)
         {
             Navigation.NavigateTo("/");
+            return;
+        }
+
+        authorDisplayName = await UserLookup.GetDisplayNameOrAccountAsync(article.AuthorAccount);
+
+        likeDisplayNames.Clear();
+        foreach (var account in article.ArticleLikes
+                     .Select(like => like.UserAccount)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            likeDisplayNames[account] = await UserLookup.GetDisplayNameOrAccountAsync(account);
         }
     }
+
+    private string GetLikeDisplayName(string userAccount) =>
+        likeDisplayNames.TryGetValue(userAccount, out var name) ? name : userAccount;
 
     private async Task DeleteAsync()
     {
@@ -204,8 +222,4 @@ else
         };
     }
 
-    private static string FormatAuthor(string? account)
-    {
-        return string.IsNullOrWhiteSpace(account) ? "不明ユーザー" : account;
-    }
 }
